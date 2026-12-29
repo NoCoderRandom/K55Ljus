@@ -1,10 +1,9 @@
-// From the source directory, with build/K55Ljus.exe already compiled:
-// windres setup.rc -O coff -o build/setup.res
-// gcc -Wall -Wextra -Werror -Os -DUNICODE -D_UNICODE -municode -mwindows -s setup.c build/setup.res -o build/K55Setup.exe -lole32 -luuid -lshell32 -ladvapi32 -lversion
+// Build with build.ps1 to embed the matching application.
 #define COBJMACROS
 #include <windows.h>
 #include <shlobj.h>
 #include <strsafe.h>
+#include "i18n.h"
 
 #define NAME L"K55 Ljus"
 #define HKCU HKEY_CURRENT_USER
@@ -14,6 +13,44 @@
 static WCHAR dir[MAX_PATH], app[MAX_PATH], setup[MAX_PATH], link[MAX_PATH], self[MAX_PATH];
 static WCHAR runCmd[MAX_PATH+24], unCmd[MAX_PATH+24];
 static BOOL silent;
+static BOOL removing;
+
+static void localizeSetup(HWND w) {
+    SetDlgItemTextW(w,211,ui->language);
+    SetDlgItemTextW(w,213,removing ? ui->removePrompt : ui->prompt);
+    SetDlgItemTextW(w,IDOK,removing ? ui->uninstall : ui->install);
+    SetDlgItemTextW(w,IDCANCEL,ui->cancel);
+    HWND box=GetDlgItem(w,212);
+    SendMessageW(box,CB_DELETESTRING,0,0);
+    SendMessageW(box,CB_INSERTSTRING,0,(LPARAM)languageName(0));
+    SendMessageW(box,CB_SETCURSEL,languageChoice,0);
+}
+static INT_PTR CALLBACK confirm(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
+    (void)lp;
+    if (msg==WM_INITDIALOG) {
+        HWND box=GetDlgItem(w,212);
+        for (int i=0;i<=languageCount;i++)
+            SendMessageW(box,CB_ADDSTRING,0,(LPARAM)languageName(i));
+        localizeSetup(w);
+        if (removing) {
+            SendMessageW(w,DM_SETDEFID,IDCANCEL,0);
+            SetFocus(GetDlgItem(w,IDCANCEL));
+            return FALSE;
+        }
+        return TRUE;
+    }
+    if (msg==WM_COMMAND && LOWORD(wp)==212 && HIWORD(wp)==CBN_SELCHANGE) {
+        int index=(int)SendDlgItemMessageW(w,212,CB_GETCURSEL,0,0);
+        selectLanguage(index);
+        localizeSetup(w);
+        return TRUE;
+    }
+    if (msg==WM_COMMAND && (LOWORD(wp)==IDOK || LOWORD(wp)==IDCANCEL)) {
+        EndDialog(w,LOWORD(wp));
+        return TRUE;
+    }
+    return FALSE;
+}
 
 static BOOL paths(void) {
     WCHAR local[MAX_PATH], desktop[MAX_PATH];
@@ -76,7 +113,7 @@ static BOOL registerApp(void) {
     HKEY h;
     if (RegCreateKeyExW(HKCU,UNINST,0,NULL,0,KEY_SET_VALUE,NULL,&h,NULL)) return FALSE;
     BOOL ok=put(h,L"UninstallString",unCmd) && put(h,L"DisplayName",NAME) &&
-        put(h,L"DisplayVersion",L"1.0.0") && put(h,L"DisplayIcon",app) &&
+        put(h,L"DisplayVersion",L"1.1.0") && put(h,L"DisplayIcon",app) &&
         put(h,L"InstallLocation",dir);
     RegCloseKey(h);
     if (!ok || RegCreateKeyExW(HKCU,RUN,0,NULL,0,KEY_SET_VALUE,NULL,&h,NULL)) return FALSE;
@@ -165,10 +202,11 @@ static BOOL install(BOOL existing) {
     if (_wcsicmp(self,setup) && !CopyFileW(self,setup,newSetup)) return FALSE;
     BOOL deployed=deploy(existing);
     if (deployed && (!newLink || shortcut(TRUE)) && registerApp()) {
+        if (!silent) saveLanguage();
         WCHAR cmd[ARRAYSIZE(runCmd)];
         StringCchCopyW(cmd,ARRAYSIZE(cmd),runCmd);
         if (!launch(app,cmd,FALSE) && !silent)
-            MessageBoxW(NULL,L"Installationen är klar. Starta K55 Ljus från skrivbordet.",NAME,MB_ICONWARNING);
+            MessageBoxW(NULL,ui->warning,NAME,MB_ICONWARNING);
         return TRUE;
     }
     if (!existing) {
@@ -194,13 +232,15 @@ static BOOL finishCleanup(void) {
     return FALSE;
 }
 
-static void clearColor(void) {
+static void clearPreferences(void) {
     static const WCHAR path[]=L"Software\\K55Ljus";
     HKEY key;
     if (RegOpenKeyExW(HKCU,path,0,KEY_QUERY_VALUE|KEY_SET_VALUE,&key)) return;
     DWORD type, keys=0, values=0;
     if (!RegQueryValueExW(key,L"Color",NULL,&type,NULL,NULL) && type==REG_DWORD)
         RegDeleteValueW(key,L"Color");
+    if (!RegQueryValueExW(key,L"Language",NULL,&type,NULL,NULL) && type==REG_SZ)
+        RegDeleteValueW(key,L"Language");
     BOOL empty=!RegQueryInfoKeyW(key,NULL,NULL,NULL,&keys,NULL,NULL,&values,NULL,NULL,NULL,NULL)
                && !keys && !values;
     RegCloseKey(key);
@@ -216,45 +256,39 @@ static BOOL uninstall(void) {
     if (!missing(app)) return FALSE;
     if (!missing(link) && shortcut(FALSE) && !DeleteFileW(link)) return FALSE;
     if (!finishCleanup() || !unregisterApp()) return FALSE;
-    clearColor();
+    clearPreferences();
     RemoveDirectoryW(dir);
     return TRUE;
 }
 
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prev,LPWSTR args,int show) {
-    (void)instance; (void)prev; (void)args; (void)show;
+    (void)prev; (void)args; (void)show;
     int argc=0;
     LPWSTR *argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     if (!argv) return 1;
-    BOOL remove=FALSE;
     for (int i=1;i<argc;i++) {
-        if (!_wcsicmp(argv[i],L"/uninstall")) remove=TRUE;
+        if (!_wcsicmp(argv[i],L"/uninstall")) removing=TRUE;
         else if (!_wcsicmp(argv[i],L"/silent")) silent=TRUE;
         else { LocalFree(argv); return 1; }
     }
     LocalFree(argv);
-    if (!silent && MessageBoxW(NULL,remove ?
-        L"Vill du avsluta och avinstallera K55 Ljus? Genvägen och autostarten tas bort." :
-        L"Installera K55 Ljus för ditt Windows-konto?\n\nProgrammet startar nu och när du loggar in. En genväg skapas på skrivbordet.",
-        NAME,MB_YESNO|MB_ICONQUESTION|(remove ? MB_DEFBUTTON2 : 0))!=IDYES) return 2;
+    loadLanguage();
+    if (!silent && DialogBoxW(instance,MAKEINTRESOURCEW(210),NULL,confirm)!=IDOK) return 2;
 
     HANDLE lock=CreateMutexW(NULL,FALSE,L"Local\\K55Ljus.Setup.1");
     BOOL ok=FALSE;
     if (lock && GetLastError()!=ERROR_ALREADY_EXISTS && paths() &&
         SUCCEEDED(CoInitializeEx(NULL,COINIT_APARTMENTTHREADED))) {
         int state=regState(UNINST,L"UninstallString",unCmd);
-        if (state>=0 && (!remove || state==1) &&
+        if (state>=0 && (!removing || state==1) &&
             (missing(dir) || !(GetFileAttributesW(dir)&FILE_ATTRIBUTE_REPARSE_POINT)) &&
             (missing(app) || (state==1 && ownedFile(app,L"K55Ljus.exe"))) &&
             (missing(setup) || (state==1 && ownedFile(setup,L"K55Setup.exe"))))
-            ok=remove ? uninstall() : install(state==1);
+            ok=removing ? uninstall() : install(state==1);
         CoUninitialize();
     }
     if (lock) CloseHandle(lock);
-    if (!silent) MessageBoxW(NULL,ok ? (remove ?
-        L"K55 Ljus har avinstallerats." :
-        L"K55 Ljus är installerat. Klicka på tangentbordet vid klockan för att välja färg.") :
-        L"Det gick inte att slutföra åtgärden. Kontrollera om filer är låsta eller om en annan genväg med samma namn redan finns.",
+    if (!silent) MessageBoxW(NULL,ok ? (removing ? ui->removed : ui->done) : ui->error,
         NAME,ok ? MB_ICONINFORMATION : MB_ICONERROR);
     return ok ? 0 : 1;
 }

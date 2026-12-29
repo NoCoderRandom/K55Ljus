@@ -1,13 +1,11 @@
 #include "panel.h"
+#include "i18n.h"
 #include <dwmapi.h>
 #include <strsafe.h>
 
 const COLORREF palette[SWATCH_COUNT] = {
     FIRST_COLOR, RGB(255,90,0), RGB(255,211,0), RGB(0,255,48),
     RGB(0,217,255), RGB(0,58,255), RGB(172,0,255), RGB(255,255,255)
-};
-static const WCHAR *const names[SWATCH_COUNT] = {
-    L"Röd", L"Orange", L"Gul", L"Grön", L"Turkos", L"Blå", L"Lila", L"Vit"
 };
 static const COLORREF bg=RGB(22,24,30), fg=RGB(246,247,251), sub=RGB(169,177,192);
 static COLORREF current;
@@ -17,20 +15,20 @@ static HFONT title, body, label;
 static int px(int n) { return MulDiv(n,dpi,96); }
 
 const WCHAR *colorName(COLORREF color, WCHAR hex[16]) {
-    if (!color) return L"Släckt";
-    for (int i=0;i<SWATCH_COUNT;i++) if (palette[i]==color) return names[i];
+    if (!color) return ui->off;
+    for (int i=0;i<SWATCH_COUNT;i++) if (palette[i]==color) return ui->colors[i];
     StringCchPrintfW(hex,16,L"#%02X%02X%02X",GetRValue(color),GetGValue(color),GetBValue(color));
     return hex;
 }
 
 const WCHAR *statusText(K55Result r) {
     switch(r) {
-    case K55_READY: return L"Ansluten";
-    case K55_UNPLUGGED: return L"Väntar på K55";
-    case K55_BUSY: return L"Upptaget";
-    case K55_ICUE: return L"Stäng iCUE";
-    case K55_NO_LEVEL: case K55_LEVEL: return L"Okänd ljusstyrka";
-    default: return L"Försöker igen";
+    case K55_READY: return ui->connected;
+    case K55_UNPLUGGED: return ui->waiting;
+    case K55_BUSY: return ui->busy;
+    case K55_ICUE: return ui->closeIcue;
+    case K55_NO_LEVEL: case K55_LEVEL: return ui->unknown;
+    default: return ui->retry;
     }
 }
 
@@ -50,7 +48,7 @@ void panelOpen(HWND w) {
         title=uiFont(19,600);
         body=uiFont(15,600);
         label=uiFont(14,400);
-        RECT r={0,0,px(404),px(321)}, desk;
+        RECT r={0,0,px(404),px(367)}, desk;
         AdjustWindowRectEx(&r,(DWORD)GetWindowLongPtrW(w,GWL_STYLE),FALSE,0);
         int width=r.right-r.left, height=r.bottom-r.top;
         SystemParametersInfoW(SPI_GETWORKAREA,0,&desk,0);
@@ -59,9 +57,11 @@ void panelOpen(HWND w) {
         BOOL dark=TRUE;
         DwmSetWindowAttribute(w,20,&dark,sizeof(dark));
         for (int i=0;i<SWATCH_COUNT;i++)
-            button(w,SWATCH_BASE+i,names[i],17+i*47,196,41,43);
-        button(w,CUSTOM_BUTTON,L"Egen färg…",22,257,220,42);
-        button(w,POWER_BUTTON,current ? L"Släck" : L"Tänd",254,257,128,42);
+            button(w,SWATCH_BASE+i,ui->colors[i],17+i*47,196,41,43);
+        button(w,CUSTOM_BUTTON,ui->custom,22,257,220,42);
+        button(w,POWER_BUTTON,current ? ui->offAction : ui->onAction,254,257,128,42);
+        button(w,LANGUAGE_BUTTON,ui->language,22,311,360,38);
+        panelUpdate(w,current,state);
     }
     ShowWindow(w,SW_RESTORE);
     SetForegroundWindow(w);
@@ -72,7 +72,13 @@ void panelUpdate(HWND w, COLORREF color, K55Result result) {
     current=color;
     state=result;
     if (title) {
-        SetDlgItemTextW(w,POWER_BUTTON,current ? L"Släck" : L"Tänd");
+        for (int i=0;i<SWATCH_COUNT;i++)
+            SetDlgItemTextW(w,SWATCH_BASE+i,ui->colors[i]);
+        SetDlgItemTextW(w,CUSTOM_BUTTON,ui->custom);
+        SetDlgItemTextW(w,POWER_BUTTON,current ? ui->offAction : ui->onAction);
+        WCHAR language[128];
+        StringCchPrintfW(language,ARRAYSIZE(language),L"%s · %s",ui->language,currentLanguage());
+        SetDlgItemTextW(w,LANGUAGE_BUTTON,language);
         RedrawWindow(w,NULL,NULL,RDW_INVALIDATE|RDW_ALLCHILDREN);
     }
 }
@@ -141,14 +147,14 @@ void panelPaint(HWND w) {
         HBITMAP buffer=CreateCompatibleBitmap(out,area.right,area.bottom);
         HGDIOBJ old=SelectObject(dc,buffer);
         initCanvas(dc,area);
-        caption(dc,title,fg,L"Corsair K55 RGB PRO",22,13,232,30,DT_LEFT);
+        caption(dc,title,fg,L"Corsair K55 RGB PRO",22,13,198,30,DT_LEFT);
         caption(dc,label,state==K55_READY ? RGB(106,226,172):RGB(255,198,98),
-            statusText(state),249,14,133,30,DT_RIGHT);
+            statusText(state),222,14,160,30,DT_RIGHT);
         preview(dc);
         WCHAR hex[16];
         caption(dc,body,fg,colorName(current,hex),22,162,136,28,DT_LEFT);
         const WCHAR *power = !current ? L"0 %" :
-            state==K55_READY ? L"Ljusstyrka 100 %" : L"Vald färg";
+            state==K55_READY ? ui->brightness : ui->selected;
         caption(dc,label,sub,power,160,162,222,28,DT_RIGHT);
         BitBlt(out,0,0,area.right,area.bottom,dc,0,0,SRCCOPY);
         SelectObject(dc,old);
@@ -182,10 +188,22 @@ void panelButton(const DRAWITEMSTRUCT *item) {
         SetBrushOrgEx(dc,0,0,NULL);
         StretchBlt(dc,0,0,rc.right,rc.bottom,tmp,0,0,164,172,SRCCOPY);
         SelectObject(tmp,old); DeleteObject(bm); DeleteDC(tmp);
+    } else if (item->CtlID==LANGUAGE_BUTTON) {
+        SetDCBrushColor(dc,down ? RGB(58,62,74):RGB(32,35,43));
+        RoundRect(dc,0,0,rc.right,rc.bottom,px(16),px(16));
+        caption(dc,label,sub,ui->language,14,0,95,38,DT_LEFT);
+        caption(dc,label,fg,currentLanguage(),110,0,214,38,DT_RIGHT);
+        HPEN pen=CreatePen(PS_SOLID,px(2),sub);
+        HGDIOBJ old=SelectObject(dc,pen);
+        MoveToEx(dc,px(335),px(17),NULL);
+        LineTo(dc,px(340),px(22));
+        LineTo(dc,px(345),px(17));
+        SelectObject(dc,old);
+        DeleteObject(pen);
     } else {
         SetDCBrushColor(dc,down ? RGB(70,73,84):RGB(44,48,58));
         RoundRect(dc,0,0,rc.right,rc.bottom,px(16),px(16));
-        WCHAR text[32]; GetWindowTextW(item->hwndItem,text,ARRAYSIZE(text));
+        WCHAR text[80]; GetWindowTextW(item->hwndItem,text,ARRAYSIZE(text));
         SelectObject(dc,body); SetTextColor(dc,fg);
         DrawTextW(dc,text,-1,&rc,DT_SINGLELINE|DT_VCENTER|DT_CENTER);
     }

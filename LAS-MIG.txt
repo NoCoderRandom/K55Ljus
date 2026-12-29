@@ -1,4 +1,4 @@
-K55 Ljus 1.0.0 för Windows 10 och 11, 64 bitar
+K55 Ljus 1.1.0 för Windows 10 och 11, 64 bitar
 
 För Corsair K55 RGB PRO med USB-id 1B1C:1BA4.
 
@@ -14,11 +14,18 @@ Kom igång
 Du kan också köra K55Ljus.exe direkt utan installation eller autostart.
 Du behöver bara välja ett av alternativen.
 
+Språk
+
+Klicka på Språk längst ned i fönstret. Välj ett språk eller låt
+Automatiskt följa visningsspråket i Windows. Valet sparas direkt.
+Om språket saknas används engelska. Se QUICKSTART.txt för fler språk.
+
 Färger och avslut
 
 Första gången är alla fem zoner röda på 100 % ljusstyrka. Programmet
 minns din senaste färg, även om du valde Släck. Högerklicka på ikonen
 och välj Rött på full styrka för att återställa standardfärgen.
+Under Egen färg kan du ställa in RGB-värden eller ange en hexkod.
 
 Stäng fönstret med krysset för att behålla färgen. Om du väljer
 Avsluta K55 Ljus i ikonens meny tar tangentbordets egna ljuseffekter över.

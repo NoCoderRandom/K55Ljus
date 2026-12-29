@@ -1,5 +1,6 @@
 #include "panel.h"
-#include <commdlg.h>
+#include "i18n.h"
+#include "picker.h"
 #include <dbt.h>
 #include <hidsdi.h>
 #include <shellapi.h>
@@ -8,7 +9,7 @@
 #include <wchar.h>
 
 enum { SHOW = WM_APP+1, QUIT, TRAY, CHECK_TIMER=1, RETRY_TIMER=2,
-       OPEN_ITEM=201, RED_ITEM, EXIT_ITEM };
+       OPEN_ITEM=201, RED_ITEM, EXIT_ITEM, LANGUAGE_BASE=300 };
 static const WCHAR winClass[]=L"K55LjusWindow_1B1C_1BA4";
 static const WCHAR config[]=L"Software\\K55Ljus";
 static HDEVNOTIFY deviceNotice;
@@ -78,20 +79,39 @@ static void choose(HWND w,COLORREF c) {
     apply(w,FALSE);
 }
 static void custom(HWND w) {
-    static COLORREF swatches[16]={FIRST_COLOR};
-    CHOOSECOLORW cc={.lStructSize=sizeof(cc),.hwndOwner=w,.rgbResult=color,
-        .lpCustColors=swatches,.Flags=CC_FULLOPEN|CC_RGBINIT|CC_ANYCOLOR};
+    COLORREF value=color;
     picking=TRUE;
-    if (ChooseColorW(&cc)) choose(w,cc.rgbResult);
+    if (pickColor(w,&value,ui->custom,ui->colors[0],ui->colors[3],ui->colors[5],ui->cancel))
+        choose(w,value);
     picking=FALSE;
+}
+static HMENU languageMenu(void) {
+    HMENU m=CreatePopupMenu();
+    for (int i=0;i<=languageCount;i++) {
+        if (i==1) AppendMenuW(m,MF_SEPARATOR,0,NULL);
+        AppendMenuW(m,MF_STRING,LANGUAGE_BASE+i,languageName(i));
+    }
+    CheckMenuRadioItem(m,LANGUAGE_BASE,LANGUAGE_BASE+languageCount,
+        LANGUAGE_BASE+languageChoice,MF_BYCOMMAND);
+    return m;
+}
+static void showLanguages(HWND w) {
+    RECT r;
+    GetWindowRect(GetDlgItem(w,LANGUAGE_BUTTON),&r);
+    HMENU m=languageMenu();
+    UINT command=TrackPopupMenu(m,TPM_RETURNCMD|TPM_RIGHTALIGN,
+        r.right,r.bottom,0,w,NULL);
+    DestroyMenu(m);
+    if (command) PostMessageW(w,WM_COMMAND,command,0);
 }
 static void menu(HWND w) {
     HMENU m=CreatePopupMenu();
-    AppendMenuW(m,MF_STRING,OPEN_ITEM,L"Välj färg…");
-    AppendMenuW(m,MF_STRING,RED_ITEM,L"Rött på full styrka");
-    AppendMenuW(m,MF_STRING,POWER_BUTTON,color ? L"Släck" : L"Tänd");
+    AppendMenuW(m,MF_STRING,OPEN_ITEM,ui->choose);
+    AppendMenuW(m,MF_STRING,RED_ITEM,ui->reset);
+    AppendMenuW(m,MF_STRING,POWER_BUTTON,color ? ui->offAction : ui->onAction);
+    AppendMenuW(m,MF_POPUP,(UINT_PTR)languageMenu(),ui->language);
     AppendMenuW(m,MF_SEPARATOR,0,NULL);
-    AppendMenuW(m,MF_STRING,EXIT_ITEM,L"Avsluta K55 Ljus");
+    AppendMenuW(m,MF_STRING,EXIT_ITEM,ui->exit);
     SetMenuDefaultItem(m,OPEN_ITEM,FALSE);
     POINT pt; GetCursorPos(&pt);
     SetForegroundWindow(w);
@@ -147,6 +167,12 @@ static LRESULT CALLBACK proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) {
             choose(w,palette[id-SWATCH_BASE]);
         else if (id==POWER_BUTTON) choose(w,color ? 0:previous);
         else if (id==CUSTOM_BUTTON) custom(w);
+        else if (id==LANGUAGE_BUTTON) showLanguages(w);
+        else if (id>=LANGUAGE_BASE && id<=LANGUAGE_BASE+languageCount) {
+            selectLanguage(id-LANGUAGE_BASE);
+            saveLanguage();
+            update(w,result);
+        }
         else if (id==RED_ITEM) choose(w,FIRST_COLOR);
         else if (id==OPEN_ITEM) panelOpen(w);
         else if (id==EXIT_ITEM) DestroyWindow(w);
@@ -196,6 +222,7 @@ int WINAPI wWinMain(HINSTANCE instance,HINSTANCE prior,LPWSTR args,int show) {
         CloseHandle(mutex);
         return 0;
     }
+    loadLanguage();
     HICON small=LoadImageW(instance,MAKEINTRESOURCEW(1),IMAGE_ICON,
         GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),LR_SHARED);
     WNDCLASSEXW wc={.cbSize=sizeof(wc),.hInstance=instance,.lpfnWndProc=proc,

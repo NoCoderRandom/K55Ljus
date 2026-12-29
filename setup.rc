@@ -2,9 +2,20 @@
 1 RT_MANIFEST "app.manifest"
 1 ICON "K55Ljus.ico"
 101 RCDATA "build/K55Ljus.exe"
+210 DIALOGEX 0,0,286,148
+STYLE DS_SETFONT | DS_MODALFRAME | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU
+CAPTION "K55 Ljus"
+FONT 9, "Segoe UI"
+BEGIN
+    LTEXT "", 211, 14, 14, 90, 14
+    COMBOBOX 212, 108, 11, 164, 220, CBS_DROPDOWNLIST | WS_TABSTOP | WS_VSCROLL
+    LTEXT "", 213, 14, 40, 258, 66
+    DEFPUSHBUTTON "", IDOK, 80, 113, 96, 23
+    PUSHBUTTON "", IDCANCEL, 184, 113, 88, 23
+END
 1 VERSIONINFO
-FILEVERSION 1,0,0,0
-PRODUCTVERSION 1,0,0,0
+FILEVERSION 1,1,0,0
+PRODUCTVERSION 1,1,0,0
 FILEOS VOS_NT_WINDOWS32
 FILETYPE VFT_APP
 BEGIN
@@ -13,11 +24,11 @@ BEGIN
         BLOCK "041D04B0"
         BEGIN
             VALUE "FileDescription", "K55 Ljus - installation"
-            VALUE "FileVersion", "1.0.0"
+            VALUE "FileVersion", "1.1.0"
             VALUE "InternalName", "K55Setup"
             VALUE "OriginalFilename", "K55Setup.exe"
             VALUE "ProductName", "K55 Ljus"
-            VALUE "ProductVersion", "1.0.0"
+            VALUE "ProductVersion", "1.1.0"
         END
     END
     BLOCK "VarFileInfo"

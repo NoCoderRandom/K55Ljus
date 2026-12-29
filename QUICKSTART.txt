@@ -1,0 +1,63 @@
+K55 Ljus 1.1.0  |  Windows x64  |  Corsair K55 RGB PRO  |  USB 1B1C:1BA4
+
+English
+Quit iCUE. Run K55Setup.exe to start automatically at sign-in or run
+K55Ljus.exe without installation. Click the keyboard icon near the clock.
+Select Language at the bottom of the window to change the language.
+
+Deutsch
+Beenden Sie iCUE. Für den Autostart bei der Anmeldung führen Sie
+K55Setup.exe aus. K55Ljus.exe läuft auch ohne Installation. Klicken Sie auf
+das Tastatursymbol neben der Uhr und wählen Sie unten im Fenster Sprache.
+
+Français
+Quittez iCUE. Lancez K55Setup.exe pour démarrer à l’ouverture de session
+ou K55Ljus.exe sans installation. Cliquez sur l’icône du clavier près de
+l’horloge, puis sur Langue en bas de la fenêtre.
+
+Español
+Cierra iCUE. Ejecuta K55Setup.exe para iniciar la aplicación al iniciar sesión
+o usa K55Ljus.exe sin instalarla. Haz clic en el icono del teclado junto al
+reloj y selecciona Idioma en la parte inferior de la ventana.
+
+Italiano
+Chiudi iCUE. Usa K55Setup.exe per l’avvio automatico all’accesso oppure avvia
+K55Ljus.exe senza installazione. Fai clic sull’icona della tastiera accanto
+all’orologio e scegli Lingua in fondo alla finestra.
+
+Nederlands
+Sluit iCUE af. Gebruik K55Setup.exe om de app bij het aanmelden te starten
+of open K55Ljus.exe zonder installatie. Klik op het toetsenbordpictogram
+naast de klok en kies Taal onderaan het venster.
+
+Português
+Feche o iCUE. Execute K55Setup.exe para iniciar o programa ao iniciar sessão
+ou use K55Ljus.exe sem instalação. Clique no ícone do teclado junto ao relógio
+e escolha Idioma na parte inferior da janela.
+
+Polski
+Zamknij iCUE. Uruchom K55Setup.exe, aby program włączał się po zalogowaniu,
+lub otwórz K55Ljus.exe bez instalacji. Kliknij ikonę klawiatury obok zegara
+i wybierz Język na dole okna.
+
+Dansk
+Afslut iCUE. Kør K55Setup.exe for automatisk start ved login, eller åbn
+K55Ljus.exe uden installation. Klik på tastaturikonet ved uret, og vælg
+Sprog nederst i vinduet.
+
+Norsk bokmål
+Avslutt iCUE. Kjør K55Setup.exe for automatisk start ved innlogging, eller
+åpne K55Ljus.exe uten installasjon. Klikk på tastaturikonet ved klokken
+og velg Språk nederst i vinduet.
+
+Suomi
+Sulje iCUE. Asenna K55Setup.exe, jos haluat ohjelman käynnistyvän
+kirjautuessasi, tai avaa K55Ljus.exe ilman asennusta. Napsauta kellon
+vieressä olevaa näppäimistökuvaketta ja valitse ikkunan alareunasta Kieli.
+
+Svenska
+Avsluta iCUE. Kör K55Setup.exe för autostart vid inloggning eller öppna
+K55Ljus.exe utan installation. Klicka på tangentbordsikonen vid klockan
+och välj Språk längst ned i fönstret. Läs mer i LAS-MIG.txt.
+
+https://github.com/NoCoderRandom/K55Ljus

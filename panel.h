@@ -4,6 +4,7 @@
 #define SWATCH_COUNT 8
 #define CUSTOM_BUTTON 140
 #define POWER_BUTTON 141
+#define LANGUAGE_BUTTON 142
 #define FIRST_COLOR RGB(255,0,0)
 extern const COLORREF palette[SWATCH_COUNT];
 void panelOpen(HWND w);
