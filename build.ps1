@@ -21,10 +21,34 @@ try {
     if ($LASTEXITCODE) { throw 'Installer resources failed.' }
     & gcc @flags -municode -mwindows setup.c i18n.c build/setup.res -o build/K55Setup.exe -lole32 -luuid -lshell32 -ladvapi32 -lversion
     if ($LASTEXITCODE) { throw 'Installer build failed.' }
-    if (Test-Path -LiteralPath 'LAS-MIG.txt') {
-        Compress-Archive -Path 'build/K55Ljus.exe','build/K55Setup.exe','LAS-MIG.txt','QUICKSTART.txt' -DestinationPath 'build/K55Ljus-1.1.0-win64.zip' -Force
+    $files = @('build/K55Ljus.exe','build/K55Setup.exe','LAS-MIG.txt','QUICKSTART.txt')
+    $package = 'build/K55Ljus-1.1.0-win64.zip'
+    Compress-Archive -LiteralPath $files -DestinationPath $package -Force
+    # Check every archived file before retiring intermediate build products.
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [IO.Compression.ZipFile]::OpenRead((Resolve-Path -LiteralPath $package).Path)
+    try {
+        if ($archive.Entries.Count -ne $files.Count) { throw 'Unexpected ZIP contents.' }
+        foreach ($file in $files) {
+            $entry = $archive.GetEntry([IO.Path]::GetFileName($file))
+            if (!$entry) { throw "Missing $file in ZIP." }
+            $stream = $entry.Open()
+            try { $hash = (Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
+            finally { $stream.Dispose() }
+            if ($hash -ne (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash) {
+                throw "Incorrect ZIP contents for $file."
+            }
+        }
+    } finally { $archive.Dispose() }
+    $checksums = foreach ($file in @($files[0],$files[1],$package)) {
+        $sha = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$sha  $([IO.Path]::GetFileName($file))"
     }
-    Get-ChildItem build/K55* | Select-Object Name,Length
+    $checksums | Set-Content -LiteralPath 'build/SHA256SUMS.txt' -Encoding ascii
+    foreach ($artifact in 'K55Ljus.exe','K55Setup.exe','test.exe','test_languages.exe','app.res','setup.res') {
+        Remove-Item -LiteralPath (Join-Path 'build' $artifact)
+    }
+    Get-Item -LiteralPath $package,'build/SHA256SUMS.txt' | Select-Object Name,Length
 } finally {
     Pop-Location
 }
