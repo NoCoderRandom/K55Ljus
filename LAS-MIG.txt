@@ -1,0 +1,30 @@
+K55 Ljus 1.0.0 för Windows 10 och 11, 64 bitar
+
+För Corsair K55 RGB PRO med USB-id 1B1C:1BA4.
+
+Kom igång
+
+1. Avsluta iCUE om det körs. För automatisk start, stäng även av
+   iCUE i Windows under Inställningar > Appar > Autostart.
+2. Kör K55Setup.exe för installation. Programmet tänder tangentbordet
+   direkt och startar sedan automatiskt när du loggar in.
+3. Öppna K55 Ljus på skrivbordet eller klicka på det röda tangentbordet
+   vid klockan för att välja färg. Ikonen kan ligga under den lilla pilen.
+
+Du kan också köra K55Ljus.exe direkt utan installation eller autostart.
+Du behöver bara välja ett av alternativen.
+
+Färger och avslut
+
+Första gången är alla fem zoner röda på 100 % ljusstyrka. Programmet
+minns din senaste färg, även om du valde Släck. Högerklicka på ikonen
+och välj Rött på full styrka för att återställa standardfärgen.
+
+Stäng fönstret med krysset för att behålla färgen. Om du väljer
+Avsluta K55 Ljus i ikonens meny tar tangentbordets egna ljuseffekter över.
+När iCUE är igång väntar programmet tills du har avslutat iCUE.
+
+Avinstallera via Inställningar > Appar > Installerade appar > K55 Ljus.
+Du kan slå på iCUE igen under Autostart om du vill återgå till det.
+
+Källkod och nedladdningar finns på https://github.com/NoCoderRandom/K55Ljus
